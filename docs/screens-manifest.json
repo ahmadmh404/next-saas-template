@@ -1,0 +1,223 @@
+[
+  {
+    "id": "01-auth",
+    "name": "Sign in, sign up and password reset",
+    "category": "core_loop",
+    "route": "/sign-in",
+    "user_goal": "Get into my account, create one, or recover my password, with optional social login.",
+    "layout_structure": "Centered single-column card, max width 28rem, on a plain background. Title, form, social provider buttons below a separator, a text link to switch mode. The same screen renders /sign-up, /forgot-password and /reset-password as modes.",
+    "navigates_to": [
+      { "trigger": "Sign in succeeds, email not verified", "route": "/verify-email" },
+      { "trigger": "Sign up succeeds", "route": "/verify-email" },
+      { "trigger": "Sign in succeeds, verified, no active organization", "route": "/create-organization" },
+      { "trigger": "Sign in succeeds, verified, active organization", "route": "/settings/members" }
+    ],
+    "states": ["default", "loading", "error", "reset_link_sent", "reset_link_invalid"],
+    "view_dto": {
+      "entities": [
+        { "name": "SocialProviderButton", "fields": [{ "name": "providerId", "type": "ProviderId" }, { "name": "label", "type": "string" }], "actions": ["onSocialSignIn"] },
+        { "name": "SignInForm", "fields": [{ "name": "email", "type": "string" }, { "name": "password", "type": "string" }], "actions": ["onSignIn", "onChangeMode"] },
+        { "name": "SignUpForm", "fields": [{ "name": "name", "type": "string" }, { "name": "email", "type": "string" }, { "name": "password", "type": "string" }], "actions": ["onSignUp", "onChangeMode"] },
+        { "name": "ForgotPasswordForm", "fields": [{ "name": "email", "type": "string" }], "actions": ["onForgotPassword", "onChangeMode"] },
+        { "name": "ResetPasswordForm", "fields": [{ "name": "password", "type": "string" }, { "name": "confirmPassword", "type": "string" }], "actions": ["onResetPassword"] },
+        { "name": "ScreenError", "fields": [{ "name": "code", "type": "string" }, { "name": "message", "type": "string" }], "actions": [] },
+        { "name": "FormFieldError", "fields": [{ "name": "field", "type": "string" }, { "name": "message", "type": "string" }], "actions": [] }
+      ],
+      "anti_fields": [
+        { "name": "emailRegistered", "reason": "Never reveal whether an email already has an account; messages stay generic. Unsure means show nothing." },
+        { "name": "passwordHash", "reason": "Secrets never render." },
+        { "name": "resetToken", "reason": "Tokens live in the link only, never displayed." }
+      ]
+    },
+    "key_components": ["Card", "Form", "Input", "Button", "Separator", "Alert"],
+    "ai_touchpoint": "none"
+  },
+  {
+    "id": "02-verify-email",
+    "name": "Verify your email",
+    "category": "core_loop",
+    "route": "/verify-email",
+    "user_goal": "Confirm my email so I can create or join an organization.",
+    "layout_structure": "Centered single-column card, max width 28rem. Mail icon, the address that was emailed, resend button with cooldown, and a 'use a different account' text action.",
+    "navigates_to": [
+      { "trigger": "Email verified, continue", "route": "/create-organization" },
+      { "trigger": "Use a different account (sign out)", "route": "/sign-in" }
+    ],
+    "states": ["default", "loading", "error", "verified", "link_expired", "resent"],
+    "view_dto": {
+      "entities": [
+        { "name": "EmailVerificationStatus", "fields": [{ "name": "email", "type": "string" }, { "name": "resendCooldownSeconds", "type": "number" }], "actions": ["onResend", "onSignOut"] },
+        { "name": "ScreenError", "fields": [{ "name": "code", "type": "string" }, { "name": "message", "type": "string" }], "actions": [] }
+      ],
+      "anti_fields": [
+        { "name": "verificationToken", "reason": "Tokens live in the link only, never displayed." },
+        { "name": "organizationData", "reason": "Nothing tenant-related is shown before the email is verified." }
+      ]
+    },
+    "key_components": ["Card", "Alert", "Button"],
+    "ai_touchpoint": "none"
+  },
+  {
+    "id": "03-create-organization",
+    "name": "Create or select an organization",
+    "category": "core_loop",
+    "route": "/create-organization",
+    "user_goal": "Pick one of my organizations or create a new one, so I have an active organization.",
+    "layout_structure": "Centered column, max width 28rem. Top: signed-in user line with sign-out. If the user has organizations, a selectable list above a separator; below, a create form (name, slug). With no organizations, only the create form with an empty-state sentence.",
+    "navigates_to": [
+      { "trigger": "Select an organization", "route": "/settings/members" },
+      { "trigger": "Create organization succeeds", "route": "/settings/members" },
+      { "trigger": "Sign out", "route": "/sign-in" }
+    ],
+    "states": ["default", "empty", "loading", "error", "creating", "slug_taken"],
+    "view_dto": {
+      "entities": [
+        { "name": "OrganizationOption", "fields": [{ "name": "id", "type": "string" }, { "name": "name", "type": "string" }, { "name": "slug", "type": "string" }, { "name": "logoUrl", "type": "string | null" }, { "name": "roleLabel", "type": "string" }, { "name": "memberCount", "type": "number" }], "actions": ["onSelectOrganization"] },
+        { "name": "CreateOrganizationForm", "fields": [{ "name": "name", "type": "string" }, { "name": "slug", "type": "string" }], "actions": ["onCreateOrganization"] },
+        { "name": "ShellUser", "fields": [{ "name": "id", "type": "string" }, { "name": "name", "type": "string" }, { "name": "email", "type": "string" }, { "name": "imageUrl", "type": "string | null" }], "actions": ["onSignOut"] },
+        { "name": "ScreenError", "fields": [{ "name": "code", "type": "string" }, { "name": "message", "type": "string" }], "actions": ["onRetry"] },
+        { "name": "FormFieldError", "fields": [{ "name": "field", "type": "string" }, { "name": "message", "type": "string" }], "actions": [] }
+      ],
+      "anti_fields": [
+        { "name": "unjoinedOrganizationList", "reason": "Only organizations the user is an active member of are listed. Never browse or discover other organizations." },
+        { "name": "foreignMemberCount", "reason": "Member counts are shown only for organizations the user belongs to." }
+      ]
+    },
+    "key_components": ["Card", "Form", "Input", "Button", "Separator", "Alert", "Skeleton"],
+    "ai_touchpoint": "none"
+  },
+  {
+    "id": "04-members",
+    "name": "Members, roles and invites",
+    "category": "core_loop",
+    "route": "/settings/members",
+    "user_goal": "See who is in my organization, change roles, and invite or remove people.",
+    "layout_structure": "App shell: sidebar with organization switcher at the top and nav (Members, Billing, Account) plus user menu at the bottom; sheet on mobile. Content: page title with Invite button, members table, then a pending-invites table. Invite opens a dialog; removals use a confirmation dialog.",
+    "navigates_to": [
+      { "trigger": "Switch organization in switcher", "route": "/settings/members" },
+      { "trigger": "Create organization in switcher", "route": "/create-organization" },
+      { "trigger": "Nav: Billing", "route": "/settings/billing" },
+      { "trigger": "Nav: Account", "route": "/settings/account" },
+      { "trigger": "Sign out", "route": "/sign-in" }
+    ],
+    "states": ["default", "loading", "empty", "error", "forbidden", "invite_dialog_open", "confirm_remove_member"],
+    "view_dto": {
+      "entities": [
+        { "name": "AppShellData", "fields": [{ "name": "user", "type": "ShellUser" }, { "name": "organizations", "type": "OrganizationSwitcherItem[]" }, { "name": "activeOrganizationId", "type": "string" }], "actions": ["onSwitchOrganization", "onCreateOrganization", "onSignOut"] },
+        { "name": "ShellUser", "fields": [{ "name": "id", "type": "string" }, { "name": "name", "type": "string" }, { "name": "email", "type": "string" }, { "name": "imageUrl", "type": "string | null" }], "actions": [] },
+        { "name": "OrganizationSwitcherItem", "fields": [{ "name": "id", "type": "string" }, { "name": "name", "type": "string" }, { "name": "slug", "type": "string" }, { "name": "logoUrl", "type": "string | null" }, { "name": "roleLabel", "type": "string" }, { "name": "isActive", "type": "boolean" }], "actions": [] },
+        { "name": "MemberRow", "fields": [{ "name": "id", "type": "string" }, { "name": "userId", "type": "string" }, { "name": "name", "type": "string" }, { "name": "email", "type": "string" }, { "name": "imageUrl", "type": "string | null" }, { "name": "roleId", "type": "RoleId" }, { "name": "roleLabel", "type": "string" }, { "name": "joinedAt", "type": "IsoDateString" }, { "name": "isCurrentUser", "type": "boolean" }], "actions": ["onChangeMemberRole", "onRemoveMember"] },
+        { "name": "PendingInvite", "fields": [{ "name": "id", "type": "string" }, { "name": "email", "type": "string" }, { "name": "roleId", "type": "RoleId" }, { "name": "roleLabel", "type": "string" }, { "name": "invitedByName", "type": "string" }, { "name": "expiresAt", "type": "IsoDateString" }], "actions": ["onRevokeInvite", "onResendInvite"] },
+        { "name": "RoleOption", "fields": [{ "name": "id", "type": "RoleId" }, { "name": "label", "type": "string" }, { "name": "description", "type": "string" }], "actions": [] },
+        { "name": "InviteForm", "fields": [{ "name": "email", "type": "string" }, { "name": "roleId", "type": "RoleId" }], "actions": ["onInviteMember"] },
+        { "name": "MembersPermissions", "fields": [{ "name": "canInvite", "type": "boolean" }, { "name": "canChangeRoles", "type": "boolean" }, { "name": "canRemoveMembers", "type": "boolean" }], "actions": [] },
+        { "name": "ScreenError", "fields": [{ "name": "code", "type": "string" }, { "name": "message", "type": "string" }], "actions": ["onRetry"] },
+        { "name": "FormFieldError", "fields": [{ "name": "field", "type": "string" }, { "name": "message", "type": "string" }], "actions": [] }
+      ],
+      "anti_fields": [
+        { "name": "foreignOrganizationData", "reason": "Nothing from an organization the user is not an active member of; unsure means the forbidden state." },
+        { "name": "passwordHash", "reason": "Secrets never render." },
+        { "name": "sessionToken", "reason": "Secrets never render." },
+        { "name": "inviteToken", "reason": "Invite links are emailed, never displayed or copyable from the list." }
+      ]
+    },
+    "key_components": ["Sidebar", "DropdownMenu", "Sheet", "Table", "Select", "Dialog", "AlertDialog", "Badge", "Alert", "Skeleton"],
+    "ai_touchpoint": "none"
+  },
+  {
+    "id": "05-accept-invite",
+    "name": "Accept an invitation",
+    "category": "core_loop",
+    "route": "/accept-invite/[invitationId]",
+    "user_goal": "See who invited me to which organization and accept or decline.",
+    "layout_structure": "Centered single-column card, max width 28rem. Organization logo and name, inviter line, role badge, expiry, Accept and Decline buttons. Mismatch and sign-in states replace the buttons with an Alert and one action.",
+    "navigates_to": [
+      { "trigger": "Accept invitation succeeds", "route": "/settings/members" },
+      { "trigger": "Decline invitation", "route": "/create-organization" },
+      { "trigger": "Sign in to accept, or use the invited account", "route": "/sign-in" },
+      { "trigger": "Email not verified", "route": "/verify-email" }
+    ],
+    "states": ["default", "loading", "error", "accepting", "invite_expired", "invite_invalid", "wrong_account", "needs_sign_in", "needs_verification"],
+    "view_dto": {
+      "entities": [
+        { "name": "InvitationPreview", "fields": [{ "name": "id", "type": "string" }, { "name": "organizationName", "type": "string" }, { "name": "organizationLogoUrl", "type": "string | null" }, { "name": "inviterName", "type": "string" }, { "name": "roleLabel", "type": "string" }, { "name": "inviteeEmail", "type": "string" }, { "name": "expiresAt", "type": "IsoDateString" }], "actions": ["onAccept", "onDecline", "onSignInToAccept", "onSignOut"] },
+        { "name": "ScreenError", "fields": [{ "name": "code", "type": "string" }, { "name": "message", "type": "string" }], "actions": [] }
+      ],
+      "anti_fields": [
+        { "name": "inviteToken", "reason": "Never displayed." },
+        { "name": "foreignOrganizationData", "reason": "Before accepting, show only the preview fields: no member list, no organization data." }
+      ]
+    },
+    "key_components": ["Card", "Avatar", "Badge", "Button", "Alert", "Skeleton"],
+    "ai_touchpoint": "none"
+  },
+  {
+    "id": "06-billing",
+    "name": "Organization billing",
+    "category": "supporting",
+    "route": "/settings/billing",
+    "user_goal": "See my organization's plan and seat usage, upgrade, and manage payment details.",
+    "layout_structure": "App shell as in 04-members. Content: current plan summary card with seat usage Progress; plan comparison card grid (from config); payment method summary with 'Manage billing' button that opens the Stripe portal; invoices table.",
+    "navigates_to": [
+      { "trigger": "Nav: Members", "route": "/settings/members" },
+      { "trigger": "Nav: Account", "route": "/settings/account" },
+      { "trigger": "Create organization in switcher", "route": "/create-organization" },
+      { "trigger": "Sign out", "route": "/sign-in" }
+    ],
+    "states": ["default", "loading", "empty", "error", "past_due", "forbidden", "redirecting"],
+    "view_dto": {
+      "entities": [
+        { "name": "AppShellData", "fields": [{ "name": "user", "type": "ShellUser" }, { "name": "organizations", "type": "OrganizationSwitcherItem[]" }, { "name": "activeOrganizationId", "type": "string" }], "actions": ["onSwitchOrganization", "onCreateOrganization", "onSignOut"] },
+        { "name": "BillingPlan", "fields": [{ "name": "id", "type": "PlanId" }, { "name": "name", "type": "string" }, { "name": "priceMonthlyCents", "type": "number | null" }, { "name": "currency", "type": "string" }, { "name": "seatLimit", "type": "number | null" }, { "name": "features", "type": "string[]" }, { "name": "isCurrent", "type": "boolean" }], "actions": ["onUpgradePlan"] },
+        { "name": "SubscriptionSummary", "fields": [{ "name": "planId", "type": "PlanId" }, { "name": "planName", "type": "string" }, { "name": "status", "type": "SubscriptionStatus" }, { "name": "seatsUsed", "type": "number" }, { "name": "seatsIncluded", "type": "number | null" }, { "name": "renewsAt", "type": "IsoDateString | null" }, { "name": "cancelAtPeriodEnd", "type": "boolean" }], "actions": ["onOpenBillingPortal", "onResumeSubscription"] },
+        { "name": "PaymentMethodSummary", "fields": [{ "name": "brand", "type": "string" }, { "name": "cardLast4", "type": "string" }, { "name": "expMonth", "type": "number" }, { "name": "expYear", "type": "number" }], "actions": ["onOpenBillingPortal"] },
+        { "name": "InvoiceRow", "fields": [{ "name": "id", "type": "string" }, { "name": "number", "type": "string" }, { "name": "amountCents", "type": "number" }, { "name": "currency", "type": "string" }, { "name": "status", "type": "'paid' | 'open' | 'void' | 'uncollectible'" }, { "name": "issuedAt", "type": "IsoDateString" }, { "name": "hostedUrl", "type": "string" }], "actions": [] },
+        { "name": "BillingPermissions", "fields": [{ "name": "canManageBilling", "type": "boolean" }], "actions": [] },
+        { "name": "ScreenError", "fields": [{ "name": "code", "type": "string" }, { "name": "message", "type": "string" }], "actions": ["onRetry"] }
+      ],
+      "anti_fields": [
+        { "name": "cardNumber", "reason": "Only the last 4 digits are ever shown." },
+        { "name": "cardCvc", "reason": "Secrets never render." },
+        { "name": "stripeCustomerId", "reason": "Provider identifiers are not shown to users." },
+        { "name": "secretKey", "reason": "API keys never render." },
+        { "name": "foreignOrganizationData", "reason": "Only the active organization's billing; unsure means the forbidden state." }
+      ]
+    },
+    "key_components": ["Sidebar", "Card", "Progress", "Badge", "Table", "Button", "Alert", "Skeleton"],
+    "ai_touchpoint": "none"
+  },
+  {
+    "id": "07-account-security",
+    "name": "Account and security",
+    "category": "supporting",
+    "route": "/settings/account",
+    "user_goal": "Manage my profile, password, connected accounts and signed-in devices.",
+    "layout_structure": "App shell as in 04-members. Content: stacked sections (Profile, Password, Connected accounts, Active sessions). A reserved slot after Password renders security modules such as 2FA only when installed.",
+    "navigates_to": [
+      { "trigger": "Nav: Members", "route": "/settings/members" },
+      { "trigger": "Nav: Billing", "route": "/settings/billing" },
+      { "trigger": "Create organization in switcher", "route": "/create-organization" },
+      { "trigger": "Sign out", "route": "/sign-in" }
+    ],
+    "states": ["default", "loading", "error", "saving", "saved"],
+    "view_dto": {
+      "entities": [
+        { "name": "AppShellData", "fields": [{ "name": "user", "type": "ShellUser" }, { "name": "organizations", "type": "OrganizationSwitcherItem[]" }, { "name": "activeOrganizationId", "type": "string" }], "actions": ["onSwitchOrganization", "onCreateOrganization", "onSignOut"] },
+        { "name": "AccountProfile", "fields": [{ "name": "name", "type": "string" }, { "name": "email", "type": "string" }, { "name": "emailVerified", "type": "boolean" }, { "name": "imageUrl", "type": "string | null" }], "actions": [] },
+        { "name": "ProfileForm", "fields": [{ "name": "name", "type": "string" }], "actions": ["onUpdateProfile"] },
+        { "name": "ChangePasswordForm", "fields": [{ "name": "currentPassword", "type": "string" }, { "name": "newPassword", "type": "string" }, { "name": "confirmPassword", "type": "string" }], "actions": ["onChangePassword"] },
+        { "name": "ConnectedAccount", "fields": [{ "name": "providerId", "type": "ProviderId" }, { "name": "label", "type": "string" }, { "name": "connected", "type": "boolean" }, { "name": "connectedAt", "type": "IsoDateString | null" }], "actions": ["onConnectProvider", "onDisconnectProvider"] },
+        { "name": "SessionRow", "fields": [{ "name": "id", "type": "string" }, { "name": "deviceLabel", "type": "string" }, { "name": "lastActiveAt", "type": "IsoDateString" }, { "name": "isCurrent", "type": "boolean" }], "actions": ["onRevokeSession", "onRevokeOtherSessions"] },
+        { "name": "ScreenError", "fields": [{ "name": "code", "type": "string" }, { "name": "message", "type": "string" }], "actions": ["onRetry"] },
+        { "name": "FormFieldError", "fields": [{ "name": "field", "type": "string" }, { "name": "message", "type": "string" }], "actions": [] }
+      ],
+      "anti_fields": [
+        { "name": "passwordHash", "reason": "Secrets never render." },
+        { "name": "sessionToken", "reason": "Sessions are identified by device label and time, never by token." },
+        { "name": "accessToken", "reason": "Provider tokens are never displayed." }
+      ]
+    },
+    "key_components": ["Sidebar", "Card", "Form", "Input", "Button", "Badge", "Table", "AlertDialog", "Alert", "Skeleton"],
+    "ai_touchpoint": "none"
+  }
+]
