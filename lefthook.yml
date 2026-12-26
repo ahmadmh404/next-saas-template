@@ -1,0 +1,10 @@
+pre-commit:
+  jobs:
+    - name: lint
+      glob: "*.{js,jsx,ts,tsx,mjs,cjs}"
+      run: bunx eslint {staged_files}
+    - name: format
+      glob: "*.{js,jsx,ts,tsx,mjs,cjs,json,css,md,yml,yaml}"
+      run: bunx prettier --check {staged_files}
+    - name: typecheck
+      run: bun run typecheck

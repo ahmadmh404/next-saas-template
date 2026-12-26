@@ -1,36 +1,36 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Backend documents: Next.js SaaS template
 
-## Getting Started
+Version: 0.1 · Status: Draft
+Source documents: `docs/project-doc.md`, `CLAUDE.md`, `docs/design/brief.md`, `screens-manifest.json`, `types.ts`, `design-system.md`
+Changelog: 0.1 created in Step 00. 0.2 (2026-12-13): premise changed to a project generator (new Next.js project, bun, Vercel, git repository); documents 01, 02, 02b, 03 revised and approved 2026-12-26.
 
-First, run the development server:
+Location: all backend documents are in `docs/backend/`. The issues log is `issues-log.md`.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Inputs (Step 00)
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Input | State |
+|---|---|
+| `docs/project-doc.md` | Present; revised 2026-12-13, approved 2026-12-26 |
+| `CLAUDE.md` | Present; master document; revised 2026-12-13, approved 2026-12-26 |
+| `docs/design/brief.md` | Present, draft |
+| `screens-manifest.json`, `types.ts`, `design-system.md` | Present; Gate A approved 2026-12-12 |
+| Existing repo, schema or API | None. New product |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Stack check: `CLAUDE.md` and the project doc agree. `CLAUDE.md` is more specific (App Router, TypeScript). See ISS-005.
+AI features: none in the base product. See ISS-006.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Documents
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Document | Status | Read this when |
+|---|---|---|
+| `issues-log.md` | Draft | You need open questions, assumptions or conflicts |
+| `01-project-analysis.md` | Approved (v0.2); v0.3 approved 2026-12-26 | You need the product understood before requirements |
+| `02-requirements-specification.md` | Approved (v0.2); v0.3 approved 2026-12-26 | You need what the system must do |
+| `02b-mvp-scope.md` | Approved, scope frozen (v0.2); v0.3 approved 2026-12-26 | You need to know what is in v1 |
+| `03-domain-specification.md`, `03-domain-model.mmd`, `03-domain-model-review.md` | Approved (v0.1, 2026-12-13); v0.2 approved 2026-12-26 | You need entities, relationships and rules |
+| `03b-technical-baseline.md` | Not started | You need the stack decisions and constraints |
+| `04-backend-architecture.md` | Not started | You need how the pieces fit |
+| `05-database-design.md` | Not started | You need tables and migrations |
+| `06-api-data-contracts.md`, `06-api-coverage-matrix.md`, `06-screen-to-api-mapping.md` | Not started | You need operations and screen data needs |
+| `07-technical-decisions.md` | Not started | You need the reasons behind technical choices |
+| `phases/NN-slug.md`, build plan | Not started | You are about to build |
