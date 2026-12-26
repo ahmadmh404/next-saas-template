@@ -43,3 +43,6 @@ next-env.d.ts
 # agent skills installed for this project
 /.agents/skills/
 /skills-lock.json
+
+# local workflow toolkit (skills, worktrees)
+/.kilo/

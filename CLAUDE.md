@@ -1,9 +1,9 @@
 # CLAUDE.md
 
-Status: DRAFT for Gate 0. Always-true rules for the coding agent. Reasons live in `docs/project-doc.md`.
+Status: Approved (Gate 0, 2026-12-12). Revised 2026-12-13 (generator premise, bun, Vercel); approved 2026-12-26. This file is the master document where others differ. Always-true rules for the coding agent. Reasons live in `docs/project-doc.md`.
 
 ## What this is
-A Next.js SaaS template installed into an existing app by one CLI command. It provides auth, organizations, email and billing so the developer only builds their core product.
+A Next.js SaaS template. One CLI command creates a new app with auth, organizations, email and billing already configured, so the developer only builds their core product. It is never installed into an existing app.
 
 ## The rule everything rests on
 - The developer must never need to maintain or debug the template's auth, org, email or billing code. Prefer boring, fewer moving parts.
@@ -11,9 +11,9 @@ A Next.js SaaS template installed into an existing app by one CLI command. It pr
 - Client-side checks are for UX only, never for security.
 - Email must be verified before a user can create or join an organization.
 - A missing active organization routes to an explicit create/select-organization screen. It must never redirect in a loop.
-## Stack
 
-Current Next.js (App Router), TypeScript, Better Auth, Drizzle + Postgres (Neon or local, URL from env), Stripe via Better Auth's Stripe integration, Resend + React Email, shadcn/ui, Tailwind with design tokens, Zod + React Hook Form, Vitest + Testing Library + jsdom for testing.
+## Stack
+Current Next.js (App Router), TypeScript, bun (package manager), Better Auth, Drizzle + Postgres (Neon or local, URL from env), Stripe via Better Auth's Stripe integration, Resend + React Email, shadcn/ui, Tailwind with design tokens, Zod + React Hook Form. Deployed on Vercel.
 
 ## How we work
 - The interface is designed in stages: a design system and screen list first, visuals generated in an external design tool, then UI-only components built before any backend exists. Reason: the UI can be reviewed and fixed while it is still cheap.
@@ -29,9 +29,10 @@ Current Next.js (App Router), TypeScript, Better Auth, Drizzle + Postgres (Neon 
 - Use logical Tailwind properties (`ms-`, `me-`, `ps-`, `pe-`) so RTL can be added later.
 - All input is validated with Zod on the server, even if validated on the client.
 - Roles, plans and similar product behaviour are read from the single config file with documented defaults. Never hard-code a role name, plan id or limit anywhere else.
-- Secrets only in the env file. The installer writes placeholders, prints what to fill in, and never asks for secrets in the terminal.
-- The installer is atomic: it fully installs or changes nothing.
+- Secrets only in the env file, which is kept out of version control. The generator writes placeholders, prints what to fill in, and never asks for secrets in the terminal.
+- The generator is atomic: it creates a complete project (directory and git repository) or leaves nothing behind. It never overwrites an existing directory.
+- Use bun for every command. Default email templates are React Email files in the project; customizing an email means editing its file.
 - Screen ids are `NN-kebab-slug`, and are used consistently for files and folders.
 
 ## Out of scope
-The developer's own product code and data. The template must not read, import or assume it.
+The developer's own product code and data. Template code must not read, import or assume it, even though both live in the same generated project.

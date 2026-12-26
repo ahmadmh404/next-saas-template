@@ -1,0 +1,74 @@
+%% Domain model, Step 03. Conceptual, not a database schema.
+%% Areas: Identity, Organizations, Billing (entities). Generation owns values only. Roles and plans come from the configuration.
+classDiagram
+direction LR
+
+class User {
+  <<Identity>>
+  name
+  email
+  emailVerified
+  lastUsedOrganization
+}
+class SignInMethod {
+  <<Identity>>
+  kind
+  provider
+}
+class Session {
+  <<Identity>>
+  deviceLabel
+  expiresAt
+  activeOrganization
+}
+class EmailProof {
+  <<Identity>>
+  purpose
+  expiresAt
+  usedAt
+}
+class Organization {
+  <<Organizations>>
+  name
+  slug
+}
+class Membership {
+  <<Organizations>>
+  role
+  joinedAt
+}
+class Invitation {
+  <<Organizations>>
+  inviteeEmail
+  role
+  status
+  expiresAt
+}
+class Subscription {
+  <<Billing>>
+  plan
+  status
+  renewsAt
+  pastDueSince
+  lastConfirmedAt
+}
+class Role {
+  <<Configuration>>
+}
+class Plan {
+  <<Configuration>>
+}
+
+User "1" --> "1..*" SignInMethod : signs in with
+User "1" --> "0..*" Session : has
+User "1" --> "0..*" EmailProof : receives
+User "1" --> "0..*" Membership : belongs through
+Organization "1" --> "1..*" Membership : has members
+Organization "1" --> "0..*" Invitation : offers
+Invitation "0..*" --> "1" User : invited by
+Organization "1" --> "0..1" Subscription : pays through
+Session "0..*" --> "0..1" Organization : acts in
+User "0..*" --> "0..1" Organization : last used
+Membership "0..*" ..> "1" Role : has
+Invitation "0..*" ..> "1" Role : offers
+Subscription "0..*" ..> "1" Plan : on

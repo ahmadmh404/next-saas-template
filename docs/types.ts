@@ -7,6 +7,11 @@
  * - Role ids, plan ids and provider ids are plain strings because they come from the
  *   template's single config file. Never hard-code them in components.
  * - Dates are ISO 8601 strings. Money is integer minor units (cents) plus a currency code.
+ *
+ * v2 (2026-12-26): regenerated with the updated ui-design-to-code plugin. Added BrandInfo,
+ * InvitedAddressHint, new screen states, isLastOwner, hasPassword, isOnlySignInMethod, onLeaveOrganization,
+ * onCreateAccountToAccept. Removed confirmPassword fields, emailVerified, connectedAt, the invitee's
+ * full address, and the billing `empty` state.
  */
 
 // ---------------------------------------------------------------------------
@@ -26,6 +31,11 @@ export interface ScreenError {
 export interface FormFieldError {
   field: string;
   message: string;
+}
+
+export interface BrandInfo {
+  productName: string;
+  supportEmail: string | null;
 }
 
 export interface ShellUser {
@@ -48,6 +58,7 @@ export interface AppShellData {
   user: ShellUser;
   organizations: OrganizationSwitcherItem[];
   activeOrganizationId: string;
+  brand: BrandInfo;
 }
 
 export interface RoleOption {
@@ -72,7 +83,10 @@ export type AuthScreenState =
   | 'loading'
   | 'error'
   | 'reset_link_sent'
-  | 'reset_link_invalid';
+  | 'reset_link_invalid'
+  | 'password_updated'
+  | 'session_expired'
+  | 'rate_limited';
 
 export interface SocialProviderButton {
   providerId: ProviderId;
@@ -96,7 +110,6 @@ export interface ForgotPasswordForm {
 
 export interface ResetPasswordForm {
   password: string;
-  confirmPassword: string;
 }
 
 export type OnSignIn = (values: SignInForm) => void;
@@ -108,6 +121,7 @@ export type OnChangeAuthMode = (mode: AuthMode) => void;
 
 export interface AuthScreenProps {
   mode: AuthMode;
+  brand: BrandInfo;
   state: AuthScreenState;
   socialProviders: SocialProviderButton[];
   error: ScreenError | null;
@@ -130,7 +144,9 @@ export type VerifyEmailScreenState =
   | 'error'
   | 'verified'
   | 'link_expired'
-  | 'resent';
+  | 'link_expired_signed_out'
+  | 'resent'
+  | 'resend_failed';
 
 export interface EmailVerificationStatus {
   email: string;
@@ -141,6 +157,7 @@ export type OnResendVerification = () => void;
 
 export interface VerifyEmailScreenProps {
   state: VerifyEmailScreenState;
+  brand: BrandInfo;
   status: EmailVerificationStatus;
   error: ScreenError | null;
   onResend: OnResendVerification;
@@ -158,6 +175,7 @@ export type CreateOrganizationScreenState =
   | 'loading'
   | 'error'
   | 'creating'
+  | 'selecting'
   | 'slug_taken';
 
 export interface OrganizationOption {
@@ -179,6 +197,8 @@ export type OnCreateOrganization = (values: CreateOrganizationForm) => void;
 
 export interface CreateOrganizationScreenProps {
   state: CreateOrganizationScreenState;
+  brand: BrandInfo;
+  canCancel: boolean;
   user: ShellUser;
   organizations: OrganizationOption[];
   error: ScreenError | null;
@@ -200,7 +220,11 @@ export type MembersScreenState =
   | 'error'
   | 'forbidden'
   | 'invite_dialog_open'
-  | 'confirm_remove_member';
+  | 'invite_seat_limit'
+  | 'confirm_remove_member'
+  | 'confirm_leave_organization'
+  | 'confirm_change_own_role'
+  | 'confirm_revoke_invite';
 
 export interface MembersPermissions {
   canInvite: boolean;
@@ -218,6 +242,7 @@ export interface MemberRow {
   roleLabel: string;
   joinedAt: IsoDateString;
   isCurrentUser: boolean;
+  isLastOwner: boolean;
 }
 
 export interface PendingInvite {
@@ -237,6 +262,7 @@ export interface InviteForm {
 export type OnInviteMember = (values: InviteForm) => void;
 export type OnChangeMemberRole = (memberId: string, roleId: RoleId) => void;
 export type OnRemoveMember = (memberId: string) => void;
+export type OnLeaveOrganization = () => void;
 export type OnRevokeInvite = (inviteId: string) => void;
 export type OnResendInvite = (inviteId: string) => void;
 
@@ -253,6 +279,7 @@ export interface MembersScreenProps {
   onInviteMember: OnInviteMember;
   onChangeMemberRole: OnChangeMemberRole;
   onRemoveMember: OnRemoveMember;
+  onLeaveOrganization: OnLeaveOrganization;
   onRevokeInvite: OnRevokeInvite;
   onResendInvite: OnResendInvite;
   onSwitchOrganization: OnSwitchOrganization;
@@ -270,6 +297,7 @@ export type AcceptInviteScreenState =
   | 'loading'
   | 'error'
   | 'accepting'
+  | 'org_full'
   | 'invite_expired'
   | 'invite_invalid'
   | 'wrong_account'
@@ -282,38 +310,51 @@ export interface InvitationPreview {
   organizationLogoUrl: string | null;
   inviterName: string;
   roleLabel: string;
-  inviteeEmail: string;
   expiresAt: IsoDateString;
+}
+
+/** Shown when the viewer is not confirmed as the invitee; never carries organization details. */
+export interface InvitedAddressHint {
+  inviteeEmailMasked: string;
 }
 
 export type OnAcceptInvitation = (invitationId: string) => void;
 export type OnDeclineInvitation = (invitationId: string) => void;
 export type OnSignInToAccept = () => void;
+export type OnCreateAccountToAccept = () => void;
 
 export interface AcceptInviteScreenProps {
   state: AcceptInviteScreenState;
+  brand: BrandInfo;
+  /** Null in wrong_account, invite_invalid and invite_expired: nothing about the organization is shown. */
   invitation: InvitationPreview | null;
+  invitedAddress: InvitedAddressHint | null;
   currentUserEmail: string | null;
   error: ScreenError | null;
   onAccept: OnAcceptInvitation;
   onDecline: OnDeclineInvitation;
   onSignInToAccept: OnSignInToAccept;
+  onCreateAccountToAccept: OnCreateAccountToAccept;
   onSignOut: OnSignOut;
 }
 
 // ---------------------------------------------------------------------------
 // 06-billing  (/settings/billing)
 // Plans come from the template's config file, never hard-coded in components.
+// Invoices and payment details are handled in the Stripe billing portal; this screen does not list them.
 // ---------------------------------------------------------------------------
 
 export type BillingScreenState =
   | 'default'
   | 'loading'
-  | 'empty'
   | 'error'
   | 'past_due'
   | 'forbidden'
-  | 'redirecting';
+  | 'redirecting'
+  | 'confirming_payment'
+  | 'checkout_canceled'
+  | 'cancel_scheduled'
+  | 'read_only';
 
 export type SubscriptionStatus =
   | 'active'
@@ -342,23 +383,6 @@ export interface SubscriptionSummary {
   cancelAtPeriodEnd: boolean;
 }
 
-export interface PaymentMethodSummary {
-  brand: string;
-  cardLast4: string;
-  expMonth: number;
-  expYear: number;
-}
-
-export interface InvoiceRow {
-  id: string;
-  number: string;
-  amountCents: number;
-  currency: string;
-  status: 'paid' | 'open' | 'void' | 'uncollectible';
-  issuedAt: IsoDateString;
-  hostedUrl: string;
-}
-
 export interface BillingPermissions {
   canManageBilling: boolean;
 }
@@ -372,8 +396,6 @@ export interface BillingScreenProps {
   shell: AppShellData;
   plans: BillingPlan[];
   subscription: SubscriptionSummary | null;
-  paymentMethod: PaymentMethodSummary | null;
-  invoices: InvoiceRow[];
   permissions: BillingPermissions;
   error: ScreenError | null;
   onUpgradePlan: OnUpgradePlan;
@@ -390,13 +412,21 @@ export interface BillingScreenProps {
 // Optional security modules (for example 2FA) add sections here only when installed.
 // ---------------------------------------------------------------------------
 
-export type AccountScreenState = 'default' | 'loading' | 'error' | 'saving' | 'saved';
+export type AccountScreenState =
+  | 'default'
+  | 'loading'
+  | 'error'
+  | 'saving'
+  | 'saved'
+  | 'confirm_disconnect_provider'
+  | 'confirm_revoke_session'
+  | 'confirm_revoke_other_sessions';
 
 export interface AccountProfile {
   name: string;
   email: string;
-  emailVerified: boolean;
   imageUrl: string | null;
+  hasPassword: boolean;
 }
 
 export interface ProfileForm {
@@ -406,14 +436,13 @@ export interface ProfileForm {
 export interface ChangePasswordForm {
   currentPassword: string;
   newPassword: string;
-  confirmPassword: string;
 }
 
 export interface ConnectedAccount {
   providerId: ProviderId;
   label: string;
   connected: boolean;
-  connectedAt: IsoDateString | null;
+  isOnlySignInMethod: boolean;
 }
 
 export interface SessionRow {
