@@ -1,0 +1,23 @@
+# Dependencies and build output
+node_modules
+.next
+out
+build
+coverage
+
+# Generated
+next-env.d.ts
+bun.lock
+
+# Local agent skills, excluded from git
+.agents
+
+# Hand curated docs, manifests and tooling folders (not code)
+docs
+.kilo
+.vscode
+public
+*.md
+
+# Local env files
+.env*
